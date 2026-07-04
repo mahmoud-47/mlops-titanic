@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -11,6 +12,9 @@ from app.model_loader import get_metadata, get_model, load
 from app.schemas import PredictRequest, PredictResponse
 
 APP_DIR = Path(__file__).resolve().parent
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("titanic_api")
 
 
 @asynccontextmanager
@@ -40,11 +44,13 @@ def predict(payload: PredictRequest):
     metadata = get_metadata()
     row = pd.DataFrame([payload.model_dump()])
     probability = float(model.predict_proba(row)[0][1])
-    return PredictResponse(
+    response = PredictResponse(
         survived=probability >= 0.5,
         probability=probability,
         model_version=str(metadata.get("version", "unknown")),
     )
+    logger.info("prediction input=%s output=%s", payload.model_dump(), response.model_dump())
+    return response
 
 
 @app.get("/ui", response_class=HTMLResponse)
