@@ -49,4 +49,4 @@ def predict(payload: PredictRequest):
 
 @app.get("/ui", response_class=HTMLResponse)
 def ui(request: Request):
-    return templates.TemplateResponse("ui.html", {"request": request})
+    return templates.TemplateResponse(request, "ui.html")

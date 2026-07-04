@@ -1,55 +1,56 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
 <head>
   <meta charset="utf-8">
-  <title>Titanic Survival Predictor</title>
+  <title>IA du Club Informatique de l'UGB - Prédiction Titanic</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
   <main>
-    <h1>Titanic Survival Predictor</h1>
-    <p class="subtitle">Served by the FastAPI app baked into the deployed image. See the raw API contract at <a href="/docs">/docs</a>.</p>
+    <img src="/static/ciugb.png" alt="Logo du Club Informatique de l'UGB" class="logo">
+    <h1>IA du Club Informatique de l'UGB</h1>
+    <p class="subtitle">Prédiction de la chance de survie des passagers du Titanic. Le contrat brut de l'API est disponible sur <a href="/docs">/docs</a>.</p>
 
     <form id="predict-form">
       <label>
-        Passenger class
+        Classe du passager
         <select name="Pclass">
-          <option value="1">1st</option>
-          <option value="2">2nd</option>
-          <option value="3" selected>3rd</option>
+          <option value="1">1ère classe</option>
+          <option value="2">2ème classe</option>
+          <option value="3" selected>3ème classe</option>
         </select>
       </label>
 
       <label>
-        Sex
+        Sexe
         <select name="Sex">
-          <option value="male" selected>male</option>
-          <option value="female">female</option>
+          <option value="male" selected>Homme</option>
+          <option value="female">Femme</option>
         </select>
       </label>
 
       <label>
-        Age
+        Âge
         <input type="number" name="Age" value="30" min="0" max="100" step="1" required>
       </label>
 
       <label>
-        Siblings / spouses aboard
+        Frères, sœurs ou conjoint à bord
         <input type="number" name="SibSp" value="0" min="0" max="10" step="1" required>
       </label>
 
       <label>
-        Parents / children aboard
+        Parents ou enfants à bord
         <input type="number" name="Parch" value="0" min="0" max="10" step="1" required>
       </label>
 
       <label>
-        Fare
+        Prix du billet
         <input type="number" name="Fare" value="15" min="0" step="0.01" required>
       </label>
 
       <label>
-        Port of embarkation
+        Port d'embarquement
         <select name="Embarked">
           <option value="C">Cherbourg</option>
           <option value="Q">Queenstown</option>
@@ -57,7 +58,7 @@
         </select>
       </label>
 
-      <button type="submit">Predict</button>
+      <button type="submit">Prédire</button>
     </form>
 
     <section id="result" class="hidden">
@@ -92,15 +93,15 @@
       });
 
       if (!response.ok) {
-        headline.textContent = "Request failed";
+        headline.textContent = "Échec de la requête";
         detail.textContent = await response.text();
         result.classList.remove("hidden");
         return;
       }
 
       const data = await response.json();
-      headline.textContent = data.survived ? "Would likely survive" : "Would likely not survive";
-      detail.textContent = `probability ${(data.probability * 100).toFixed(1)}%, model version ${data.model_version}`;
+      headline.textContent = data.survived ? "Aurait probablement survécu" : "N'aurait probablement pas survécu";
+      detail.textContent = `Chance de survie : ${(data.probability * 100).toFixed(1)}%, version du modèle ${data.model_version}`;
       result.classList.remove("hidden");
     });
   </script>

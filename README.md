@@ -53,7 +53,7 @@ Tests do not require a running MLflow server. They train a small pipeline direct
 ## CI/CD
 
 - `.github/workflows/ci.yml` runs on every pull request into `main`: lint, then tests. Nothing is built or shipped here.
-- `.github/workflows/cd.yml` runs on every push to `main`: tests again, exports whatever version currently holds the `champion` alias in the MLflow registry, builds the image, and pushes it to Docker Hub tagged both `latest` and with the commit sha. It does not train anything. Training and promotion happen separately, so CD only ever ships a model that actually won the champion comparison, not a fresh reproduction of one.
+- `.github/workflows/cd.yml` runs on every push to `main`: tests again, exports whatever version currently holds the `champion` alias in the MLflow registry, builds the image, pushes it to Docker Hub tagged both `latest` and with the commit sha, then deploys it to EC2. It does not train anything. Training and promotion happen separately, so CD only ever ships a model that actually won the champion comparison, not a fresh reproduction of one.
 
 CD needs a GitHub Actions runner to reach your MLflow server, which normally lives on your laptop only. For this demo, that is done with an ngrok tunnel:
 
@@ -65,8 +65,19 @@ Copy the `https://...ngrok-free.app` forwarding URL it prints and set it as the 
 
 Since MLflow 3.5.0, the server rejects requests whose `Host` header it does not recognize, to protect against DNS rebinding. `docker-compose.yml` allowlists both `localhost:5000`/`127.0.0.1:5000` and `*.ngrok-free.app`, since setting `--allowed-hosts` replaces the default allowlist rather than adding to it, meaning local access has to be listed explicitly or `train.py` running on your machine stops working. The same applies to `--cors-allowed-origins`, needed so the MLflow UI itself works when opened through the ngrok URL in a browser. If you ever see "Invalid Host header" or "Blocked cross-origin request", it means the request's hostname is missing from one of those two lists.
 
-CD needs three repository secrets to run: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, and `MLFLOW_TRACKING_URI`.
+## Deploying to EC2
 
-## Next step
+The final step in `cd.yml` SSHes into an EC2 instance, pulls the freshly pushed image, and restarts the container running it. This is a push-based deploy: the CD runner holds an SSH key with direct access to the box. That's a deliberate tradeoff made for simplicity over the safer alternative (EC2 polling Docker Hub itself on its own schedule, so CI never holds any deployment credentials at all). Worth knowing if this repo's security posture ever needs tightening later.
 
-EC2 deployment is not part of this repo yet. The intended pattern is pull-based: EC2 runs a small poller (a cron job or a container like Watchtower) that checks Docker Hub for a new image and pulls it itself, rather than CD pushing a deploy into EC2. That keeps deployment credentials off of CI entirely.
+The EC2 instance needs Docker installed and running, and needs to allow inbound traffic on whatever port the container is published on (`8000` by default here, matching the `Dockerfile`'s `EXPOSE`).
+
+CD needs six repository secrets to run in total:
+
+| Secret | Value |
+|---|---|
+| `DOCKERHUB_USERNAME` | Docker Hub username |
+| `DOCKERHUB_TOKEN` | Docker Hub access token (Read & Write) |
+| `MLFLOW_TRACKING_URI` | The ngrok forwarding URL for your local MLflow server |
+| `EC2_HOST` | Public IP or DNS name of the EC2 instance |
+| `EC2_USERNAME` | SSH username for that instance (e.g. `ubuntu`) |
+| `EC2_SSH_KEY` | The private key (PEM contents) for SSH access to that instance |

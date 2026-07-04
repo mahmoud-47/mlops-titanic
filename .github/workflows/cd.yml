@@ -44,3 +44,19 @@ jobs:
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/titanic-api:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/titanic-api:${{ github.sha }}
+
+      # Push-based deploy: this runner holds an SSH key with direct access to
+      # EC2. That is a real tradeoff against the alternative (EC2 polling
+      # Docker Hub itself and never handing CI any deployment credentials),
+      # chosen here for simplicity over that safer, more decoupled pattern.
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USERNAME }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            docker pull ${{ secrets.DOCKERHUB_USERNAME }}/titanic-api:latest
+            docker stop titanic-api || true
+            docker rm titanic-api || true
+            docker run -d --name titanic-api -p 8000:8000 ${{ secrets.DOCKERHUB_USERNAME }}/titanic-api:latest

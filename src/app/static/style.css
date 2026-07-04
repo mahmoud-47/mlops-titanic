@@ -15,15 +15,24 @@ main {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
 }
 
+.logo {
+  display: block;
+  width: 80px;
+  height: auto;
+  margin: 0 auto 1rem;
+}
+
 h1 {
   font-size: 1.5rem;
   margin-bottom: 0.25rem;
+  text-align: center;
 }
 
 .subtitle {
   color: #555555;
   font-size: 0.9rem;
   margin-top: 0;
+  text-align: center;
 }
 
 form {
