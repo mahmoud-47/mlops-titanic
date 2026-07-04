@@ -34,9 +34,10 @@ CATEGORICAL_FEATURES = ["Pclass", "Sex", "Embarked"]
 TARGET = "Survived"
 
 N_ESTIMATORS = 200
-MAX_DEPTH = 6
+MAX_DEPTH = 7
 TEST_SIZE = 0.2
 RANDOM_STATE = 42
+
 
 
 def get_git_sha():
