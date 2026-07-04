@@ -1,0 +1,46 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+
+env:
+  MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirement-train.txt
+
+      - name: Test
+        run: pytest -v
+
+      # MLFLOW_TRACKING_URI points at the presenter's local MLflow server,
+      # tunneled with ngrok so this runner can reach it. This step deploys
+      # whatever version currently holds the champion alias in that registry.
+      # It does not train anything, training and deployment stay decoupled.
+      - name: Export the champion model
+        run: python src/export_model.py
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/titanic-api:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/titanic-api:${{ github.sha }}

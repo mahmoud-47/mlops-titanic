@@ -1,0 +1,33 @@
+services:
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.14.0
+    container_name: mlflow-server
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_db:/mlflow/db
+      - mlflow_artifacts:/mlflow/artifacts
+    # --serve-artifacts makes the server proxy artifact uploads and downloads
+    # over the same HTTP port, so a client anywhere only needs MLFLOW_TRACKING_URI.
+    # No shared filesystem or volume mount is required on the client side.
+    #
+    # Since MLflow 3.5.0 the server rejects requests with an unrecognized Host
+    # header by default, to protect against DNS rebinding. Setting
+    # --allowed-hosts replaces the default allowlist rather than adding to it,
+    # so localhost has to be listed explicitly here alongside the ngrok
+    # wildcard, or local access (train.py against localhost:5000) breaks.
+    # Same reasoning for --cors-allowed-origins, needed so the MLflow UI
+    # itself works when opened through the ngrok tunnel in a browser.
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:////mlflow/db/mlflow.db
+      --serve-artifacts
+      --artifacts-destination /mlflow/artifacts
+      --allowed-hosts "localhost:5000,127.0.0.1:5000,*.ngrok-free.app"
+      --cors-allowed-origins "http://localhost:5000,https://*.ngrok-free.app"
+
+volumes:
+  mlflow_db:
+  mlflow_artifacts:

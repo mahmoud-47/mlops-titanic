@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Titanic Survival Predictor</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <h1>Titanic Survival Predictor</h1>
+    <p class="subtitle">Served by the FastAPI app baked into the deployed image. See the raw API contract at <a href="/docs">/docs</a>.</p>
+
+    <form id="predict-form">
+      <label>
+        Passenger class
+        <select name="Pclass">
+          <option value="1">1st</option>
+          <option value="2">2nd</option>
+          <option value="3" selected>3rd</option>
+        </select>
+      </label>
+
+      <label>
+        Sex
+        <select name="Sex">
+          <option value="male" selected>male</option>
+          <option value="female">female</option>
+        </select>
+      </label>
+
+      <label>
+        Age
+        <input type="number" name="Age" value="30" min="0" max="100" step="1" required>
+      </label>
+
+      <label>
+        Siblings / spouses aboard
+        <input type="number" name="SibSp" value="0" min="0" max="10" step="1" required>
+      </label>
+
+      <label>
+        Parents / children aboard
+        <input type="number" name="Parch" value="0" min="0" max="10" step="1" required>
+      </label>
+
+      <label>
+        Fare
+        <input type="number" name="Fare" value="15" min="0" step="0.01" required>
+      </label>
+
+      <label>
+        Port of embarkation
+        <select name="Embarked">
+          <option value="C">Cherbourg</option>
+          <option value="Q">Queenstown</option>
+          <option value="S" selected>Southampton</option>
+        </select>
+      </label>
+
+      <button type="submit">Predict</button>
+    </form>
+
+    <section id="result" class="hidden">
+      <h2 id="result-headline"></h2>
+      <p id="result-detail"></p>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("predict-form");
+    const result = document.getElementById("result");
+    const headline = document.getElementById("result-headline");
+    const detail = document.getElementById("result-detail");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const formData = new FormData(form);
+      const payload = {
+        Pclass: Number(formData.get("Pclass")),
+        Sex: formData.get("Sex"),
+        Age: Number(formData.get("Age")),
+        SibSp: Number(formData.get("SibSp")),
+        Parch: Number(formData.get("Parch")),
+        Fare: Number(formData.get("Fare")),
+        Embarked: formData.get("Embarked"),
+      };
+
+      const response = await fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        headline.textContent = "Request failed";
+        detail.textContent = await response.text();
+        result.classList.remove("hidden");
+        return;
+      }
+
+      const data = await response.json();
+      headline.textContent = data.survived ? "Would likely survive" : "Would likely not survive";
+      detail.textContent = `probability ${(data.probability * 100).toFixed(1)}%, model version ${data.model_version}`;
+      result.classList.remove("hidden");
+    });
+  </script>
+</body>
+</html>
